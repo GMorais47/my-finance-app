@@ -1,5 +1,7 @@
 import Card from "@/components/card";
 import Group from "@/components/group";
+import { database } from "@/db";
+import { tbAccounts } from "@/db/schema";
 import { ImperativeRouter, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { FlatList, Image, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
@@ -57,33 +59,30 @@ export default function Page() {
     const { width } = useWindowDimensions();
     const router = useRouter();
 
-    const [accounts, setAccounts] = useState<Array<Account>>([
-        {
-            id: "asd",
-            type: "WALLET",
-            surname: "",
-            balance: 45.25
-        },
-        {
-            id: "asdasd",
-            type: "BANK",
-            surname: "Conta 01",
-            balance: 75
-        },
-        {
-            id: "asdasasdd",
-            type: "BANK",
-            surname: "Conta 02",
-            balance: 1080.34
-        }
-    ])
+    const [accounts, setAccounts] = useState<Array<Account>>([])
     const [accountCardWidth, setAccountCardWidth] = useState<number>(0);
 
     const [creditCard, setCreditCard] = useState<Array<any>>([]);
     const [creditCardWidth, setCreditCardWidth] = useState<number>(0);
 
+    const getAccounts = async () => {
+        try {
+            const accountsDB = await database.select().from(tbAccounts);
+            return accountsDB
+        } catch (error) {
+            console.error(error)
+            return []
+        }
+    }
+
     useEffect(() => {
-        setAccountCardWidth((width - 30 - ((accounts.length / 2) * 6)) / 2.5)
+
+        getAccounts()
+            .then(data => {
+                setAccounts(data)
+                setAccountCardWidth((width - 30 - ((data.length / 2) * 6)) / 2.5)
+            })
+
         setCreditCardWidth((width - 30 - ((creditCard.length / 2) * 6)) / 3.5)
     }, [])
 
