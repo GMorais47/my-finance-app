@@ -5,7 +5,7 @@ export default function Layout() {
         <Stack>
             <Stack.Screen name="index" options={{ title: "Início" }} />
 
-            <Stack.Screen name="account/[id]" />
+            <Stack.Screen name="account/[id]/edit" />
             <Stack.Screen name="account/new" options={{ title: "Adicionar Conta" }} />
         </Stack>
     )

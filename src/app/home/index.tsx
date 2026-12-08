@@ -1,34 +1,37 @@
 import Card from "@/components/card";
 import Group from "@/components/group";
 import { database } from "@/db";
-import { tbAccounts } from "@/db/schema";
-import { ImperativeRouter, useRouter } from "expo-router";
-import { useEffect, useState } from "react";
+import { AccountType, tbAccounts } from "@/db/schema";
+import { Account } from "@/types/account";
+import { ImperativeRouter, useFocusEffect, useRouter } from "expo-router";
+import { useCallback, useState } from "react";
 import { FlatList, Image, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
 function AccountsCard({ width, data, router }: { width: number, data: Account, router: ImperativeRouter }) {
     const flagWidth = (width / 2) * 0.4;
 
-    const onPress = () => router.push({
-        pathname: "/home/account/[id]",
-        params: { id: data.id }
+    const onLongPress = () => router.push({
+        pathname: "/home/account/[id]/edit",
+        params: { id: data.getId() },
     })
 
+    const isWallet = data.getType() === AccountType.WALLET
+
     return (
-        <Card onPress={onPress} style={{
+        <Card onPress={onLongPress} style={{
             width: width,
             height: width / 1.59,
             justifyContent: "space-between"
         }}>
             <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-                <Text style={{ fontWeight: "300", fontSize: 14 }}>{data.type === "WALLET" ? "Carteira" : data.surname}</Text>
+                <Text style={{ fontWeight: "300", fontSize: 14 }}>{isWallet ? "Carteira" : data.getSurname()}</Text>
                 <Image src={
-                    data.type === "WALLET" ?
+                    isWallet ?
                         "https://cdn-icons-png.flaticon.com/512/583/583985.png" :
                         "https://assets.streamlinehq.com/image/private/w_512,h_512,ar_1/f_auto/v1/icons/1/bank-uew8h0m1kyfics01aed1xa.png/bank-ura4ufdpzvc5kvcpv1ta32.png?_a=DATAiZAAZAA0"
                 } style={{ height: flagWidth, width: flagWidth }} />
             </View>
-            <Text style={{ fontWeight: "600", fontSize: 16 }}>{data.balance.toLocaleString("pt-br", { style: "currency", currency: "BRL" })}</Text>
+            <Text style={{ fontWeight: "600", fontSize: 16 }}>{data.getBalance().toLocaleString("pt-br", { style: "currency", currency: "BRL" })}</Text>
 
         </Card>
     )
@@ -65,26 +68,27 @@ export default function Page() {
     const [creditCard, setCreditCard] = useState<Array<any>>([]);
     const [creditCardWidth, setCreditCardWidth] = useState<number>(0);
 
-    const getAccounts = async () => {
+    const fetchAccounts = useCallback(async () => {
+        const data = await database.select().from(tbAccounts);
+        const temp: Array<Account> = [];
+        for (const acc of data) temp.push(Account.fromDB(acc.id, acc.type, acc.surname, acc.balance));
+        setAccounts(temp)
+        setAccountCardWidth((width - 30 - ((temp.length / 2) * 6)) / 2.5);
+    }, [database])
+
+    const load = async () => {
         try {
-            const accountsDB = await database.select().from(tbAccounts);
-            return accountsDB
+            await fetchAccounts()
+
+            setCreditCardWidth((width - 30 - ((creditCard.length / 2) * 6)) / 3.5)
         } catch (error) {
             console.error(error)
-            return []
+            setAccounts([])
+            setCreditCard([])
         }
     }
 
-    useEffect(() => {
-
-        getAccounts()
-            .then(data => {
-                setAccounts(data)
-                setAccountCardWidth((width - 30 - ((data.length / 2) * 6)) / 2.5)
-            })
-
-        setCreditCardWidth((width - 30 - ((creditCard.length / 2) * 6)) / 3.5)
-    }, [])
+    useFocusEffect(() => { load() });
 
     return (
         <ScrollView contentContainerStyle={{ gap: 10 }}>
@@ -94,7 +98,7 @@ export default function Page() {
                 <Text style={{ fontSize: 30, lineHeight: 28, fontWeight: "bold" }}>
                     {
                         accounts
-                            .reduce((prev, { balance }) => prev + balance, 0)
+                            .reduce((prev, acc) => prev + acc.getBalance(), 0)
                             .toLocaleString("pt-br", { style: "currency", currency: "BRL" })
                     }
                 </Text>
@@ -110,12 +114,12 @@ export default function Page() {
                     horizontal
                     data={
                         accounts
-                            .filter(({ type }) => type !== "WALLET")
+                            .filter(acc => acc.getType() !== AccountType.WALLET)
                     }
                     contentContainerStyle={{ gap: 8, paddingHorizontal: 15 }}
                     showsHorizontalScrollIndicator={false}
                     ListHeaderComponent={() => {
-                        const wallet = accounts.find(acc => acc.type === "WALLET")
+                        const wallet = accounts.find(acc => acc.getType() === AccountType.WALLET)
                         return !wallet ? null : (
                             <AccountsCard
                                 width={accountCardWidth}

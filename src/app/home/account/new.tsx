@@ -1,32 +1,33 @@
 import Card from "@/components/card";
 import { database } from "@/db";
-import { tbAccounts } from "@/db/schema";
-import * as Crypto from "expo-crypto";
+import { AccountType, tbAccounts, tbTransaction } from "@/db/schema";
+import { Account } from "@/types/account";
+import { Transaction } from "@/types/transaction";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import { Alert, KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, TouchableOpacity, View } from "react-native";
 
 export default function Page() {
     const router = useRouter();
-    const [type, setType] = useState<"WALLET" | "BANK">("BANK");
+    const [type, setType] = useState<AccountType>(AccountType.BANK);
     const [surname, setSurname] = useState<string>("");
     const [balance, setBalance] = useState<number>(0);
 
     const onPress = async () => {
         try {
 
-            // Validações
+            const account = new Account(type, surname, balance);
+            let transaction: Transaction | null;
 
-            const account: Account = {
-                id: Crypto.randomUUID(),
-                type,
-                surname,
+            if (balance !== 0) transaction = new Transaction(
+                account.getId(),
                 balance,
-            }
+                new Date()
+            )
 
             database.transaction(tx => {
-                tx.insert(tbAccounts).values(account).run();
-                // gravação da transação!
+                tx.insert(tbAccounts).values(account.save()).run();
+                if(transaction) tx.insert(tbTransaction).values(transaction.save()).run()
             });
 
             Alert.alert("Cadastrado com sucesso!")
@@ -35,6 +36,8 @@ export default function Page() {
             Alert.alert("Não foi possível cadastrar!")
         }
     }
+
+    const onChangeSurname = async (value: string) => setSurname(value);
     return (
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? "padding" : "height"} style={{ flex: 1 }}>
             <ScrollView style={{ flex: 1 }} contentContainerStyle={{
@@ -43,7 +46,7 @@ export default function Page() {
                 <Card>
                     <View>
                         <Text>Apelido</Text>
-                        <TextInput onChangeText={setSurname} value={surname} style={{ borderWidth: 2, borderRadius: 8 }} />
+                        <TextInput onChangeText={onChangeSurname} value={surname} style={{ borderWidth: 2, borderRadius: 8 }} />
                     </View>
                     <View>
                         <Text>Apelido</Text>
@@ -88,7 +91,10 @@ export default function Page() {
                         </View>
                     </View>
                 </Card>
-                <TouchableOpacity onPress={onPress}>
+                <TouchableOpacity onPress={onPress} style={{
+                    borderWidth: 2,
+                    padding: 6
+                }}>
                     <Text>Cadastrar</Text>
                 </TouchableOpacity>
             </ScrollView>

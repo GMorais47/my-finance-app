@@ -4,12 +4,20 @@ import { StyleSheet, TouchableOpacity, ViewStyle } from "react-native";
 interface Props {
     children?: ReactNode,
     style?: ViewStyle,
-    onPress?: () => void
+    onPress?: () => void,
+    onLongPress?: () => void
 }
 
-export default function Card({ children, style: st, onPress }: Props) {
+export default function Card({ children, style: st, onPress, onLongPress }: Props) {
+
+    const disabled = !onPress || !onLongPress;
+
     return (
-        <TouchableOpacity disabled={!onPress} onPress={onPress} style={[style.conteiner, st]}>
+        <TouchableOpacity
+            // disabled={disabled}
+            onPress={onPress}
+            onLongPress={onLongPress}
+            style={[style.conteiner, st]}>
             {children}
         </TouchableOpacity>
     )
