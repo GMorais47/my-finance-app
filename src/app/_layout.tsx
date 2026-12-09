@@ -1,28 +1,38 @@
-import { database } from '@/db';
-import { useMigrations } from "drizzle-orm/expo-sqlite/migrator";
-import { NativeTabs } from 'expo-router/native-tabs';
-import { Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import migrations from "../../drizzle/migrations";
+import AuthProvider, { useAuth } from "@/contexts/auth";
+import { Stack, useRouter, useSegments } from "expo-router";
+import { useEffect } from "react";
 
-export default function Layout() {
-  const { success: _, error } = useMigrations(database, migrations)
+function RootNavigator() {
+    const { user } = useAuth();
+    const segments = useSegments();
+    const router = useRouter();
 
-  if (error) {
+    useEffect(() => {
+        const isPublic = segments[0] === "(public)";
+
+        console.warn("Usuário: ", user)
+        console.warn("Rota Pública: ", isPublic, segments.join("/"))
+
+        if (!user && !isPublic) {
+            router.replace("/(public)/login")
+        } else if (user && isPublic) {
+            router.replace("/(private)/home")
+        }
+
+    }, [user, segments, router])
+
     return (
-      <SafeAreaView>
-        <View>
-          <Text>Migration Error: {error.message}</Text>
-        </View>
-      </SafeAreaView>
+        <Stack screenOptions={{ headerShown: false }}>
+            <Stack.Screen name="(public)" />
+            <Stack.Screen name="(private)" />
+        </Stack>
     )
-  }
+}
 
-  return (
-    <NativeTabs>
-      <NativeTabs.Trigger name="home">
-        <NativeTabs.Trigger.Icon md={{ default: 'home', selected: 'home_filled' }} />
-      </NativeTabs.Trigger>
-    </NativeTabs>
-  );
+export default function RootLayout() {
+    return (
+        <AuthProvider>
+            <RootNavigator />
+        </AuthProvider>
+    )
 }

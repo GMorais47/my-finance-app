@@ -14,7 +14,7 @@ export default function Card({ children, style: st, onPress, onLongPress }: Prop
 
     return (
         <TouchableOpacity
-            // disabled={disabled}
+            disabled={disabled}
             onPress={onPress}
             onLongPress={onLongPress}
             style={[style.conteiner, st]}>

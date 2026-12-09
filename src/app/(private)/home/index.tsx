@@ -1,11 +1,12 @@
 import Card from "@/components/card";
 import Group from "@/components/group";
+import { useAuth } from "@/contexts/auth";
 import { database } from "@/db";
 import { AccountType, tbAccounts } from "@/db/schema";
 import { Account } from "@/types/account";
 import { ImperativeRouter, useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
-import { FlatList, Image, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { FlatList, Image, ScrollView, StyleSheet, Text, TouchableOpacity, useWindowDimensions, View } from "react-native";
 
 function AccountsCard({ width, data, router }: { width: number, data: Account, router: ImperativeRouter }) {
     const flagWidth = (width / 2) * 0.4;
@@ -59,6 +60,7 @@ function CreditCard({ width, surname, flag, invoice }: { width: number, surname:
 }
 
 export default function Page() {
+    const { signOut } = useAuth();
     const { width } = useWindowDimensions();
     const router = useRouter();
 
@@ -92,6 +94,9 @@ export default function Page() {
 
     return (
         <ScrollView contentContainerStyle={{ gap: 10 }}>
+            <TouchableOpacity onPress={signOut}>
+                <Text>Teste de navegação indevida</Text>
+            </TouchableOpacity>
             <Card style={style.conteinerProfile}></Card>
 
             <Group title="Saldo" style={{ conteiner: { marginHorizontal: 15 } }}>
